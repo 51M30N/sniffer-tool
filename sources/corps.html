@@ -1,0 +1,66 @@
+<header>
+  <h1>Séquenceur SNIFFER</h1>
+  <nav class="onglets" aria-label="Pages"><a href="#sequence" id="nSeq">Séquence</a><a href="#setup" id="nSet">Setup</a></nav>
+  <input id="nomProjet" class="nom" aria-label="Nom du projet" placeholder="Nom du projet">
+  <div class="row">
+    <button class="btn g" id="bNouveau">Nouveau</button>
+    <button class="btn g" id="bOuvrir">Ouvrir un fichier</button>
+    <button class="btn g" id="bFichier">Enregistrer un fichier</button>
+    <button class="btn" id="bLigne">En ligne</button>
+    <button class="btn g" id="bUndo" title="Ctrl+Z">Annuler</button>
+  </div>
+  <input type="file" id="fOuvrir" multiple hidden accept=".sniff,.txt,.json,audio/*">
+</header>
+<main id="pSeq">
+  <div class="col c2">
+    <section class="card">
+      <div class="onglets" id="onglets" role="tablist"></div>
+      <div class="row" style="margin-bottom:10px">
+        <label class="row">Nom <input id="seqNom" class="mono"></label>
+        <button class="btn g p" id="seqDup">Dupliquer la séquence</button>
+        <button class="btn d p" id="seqSup">Supprimer la séquence</button>
+      </div>
+      <div class="transport">
+        <button class="btn" id="tPlay" title="Espace">Lecture</button>
+        <button class="btn g" id="tDebut">Début</button>
+        <span class="temps" id="tPos">0:00.000</span>
+        <button class="btn g" id="tCaler" title="Touche K">Caler la ligne ici (K)</button>
+        <button class="btn g" id="tNouv" title="Touche N">Nouvelle ligne ici (N)</button>
+        <span class="row" style="margin-left:auto"><button class="btn g p" id="zM" aria-label="Dézoomer">−</button><button class="btn g p" id="zT">Tout voir</button><button class="btn g p" id="zP" aria-label="Zoomer">+</button></span>
+      </div>
+      <div id="tl" tabindex="0" aria-label="Ligne de temps : flèches pour déplacer la ligne sélectionnée de 10 ms, Maj pour 100 ms"><canvas id="cv"></canvas><div class="esp" id="esp"></div></div>
+      <label class="ck" style="margin-top:8px"><input type="checkbox" id="suivre"> Quand une ligne est déplacée, décaler aussi toutes les suivantes</label>
+      <div class="row" style="margin-top:8px">
+        <button class="btn" id="lAjout">Ajouter une ligne</button>
+        <button class="btn g" id="lDup">Dupliquer</button>
+        <button class="btn g" id="lVers">Copier vers plusieurs périphériques</button>
+        <button class="btn d" id="lSup">Supprimer</button>
+      </div>
+      <div class="tb"><table><thead><tr><th class="cn"></th><th class="ct">Temps</th><th class="cd">Attente</th><th class="cp">Périphérique</th><th class="ca">Message OSC</th><th>Arguments</th><th class="cr" title="Note personnelle, jamais copiée vers le Sniffer">Repère</th></tr></thead><tbody id="lignes"></tbody></table><div id="vide" class="vide"><p id="videDev">Commencez par <a href="#setup">déclarer vos périphériques dans Setup</a>.</p>Aucune ligne. Ajoutez une ligne, collez une séquence dans le texte, ou <button class="btn g p" id="bExemple">chargez l'exemple</button></div></div>
+    </section>
+  </div>
+  <div class="col c3">
+    <section class="card"><h2>À coller dans le Sniffer</h2><div id="parts"></div></section>
+    <section class="card"><h2>Audio</h2>
+      <button class="btn g" id="audAjout">Charger un fichier audio</button>
+      <input type="file" id="fAudio" accept="audio/*" multiple hidden>
+      <div id="auds" style="margin-top:10px"></div></section>
+    <section class="card"><h2>Texte de la séquence <small id="nbL"></small></h2>
+      <textarea id="txt" spellcheck="false" aria-label="Texte de la séquence" placeholder="100 BOITADMX /memory/recall cue1&#10;0 BOITAMP3 /playFILE 1"></textarea>
+      <p class="note">Modifiable : coller ici une séquence existante remplit le tableau.</p></section>
+  </div>
+</main>
+<main id="pSet" class="setup" hidden>
+    <section class="card"><h2>Périphériques <small id="nbDev"></small></h2>
+      <div class="row">
+        <input id="devNoms" class="mono" style="flex:1 1 100%" aria-label="Hostname à ajouter" placeholder="BOITADMX RING-1 …" title="Un ou plusieurs hostnames, séparés par des espaces">
+        <select id="devType" aria-label="Type d'appareil" style="flex:1"></select>
+        <button class="btn" id="devAjout">Ajouter</button>
+      </div><div id="devs" style="margin-top:10px"></div></section>
+    <section class="card"><h2>Filtre des suggestions</h2>
+      <label class="note" for="filtreTxt" style="margin:0">Masquer les messages contenant</label>
+      <input id="filtreTxt" class="mono" style="width:100%;margin:3px 0 10px" placeholder="ex. flash, scaleOne">
+      <div id="filtres"></div></section>
+</main>
+<div id="sug" role="listbox" hidden></div><div id="toast" role="status" hidden></div>
+<dialog id="dlg"></dialog>

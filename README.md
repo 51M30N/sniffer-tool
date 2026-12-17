@@ -1,0 +1,8 @@
+# sniffer-tool — Séquenceur SNIFFER
+
+Appli web pour écrire les séquences du Sniffer hardwareOSC : https://sniffer-tool.lacon.dev
+Le texte obtenu se colle dans la page Sequences du Sniffer. Firmware de référence : sniffer-v0b24.
+
+- `index.html` : l'appli, en une seule page. Généré par `python3 build.py` (dans `sources/`), ne pas le modifier à la main.
+- `sources/commandes.js` : messages OSC proposés pour chaque appareil.
+- `sources/app.js` : première ligne utile, `API_URL` = adresse `/exec` du stockage en ligne (vide = désactivé).

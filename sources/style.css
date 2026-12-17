@@ -14,7 +14,8 @@ header .nom{flex:1 1 180px;max-width:320px}
 input,select,textarea{border:1px solid var(--line);border-radius:6px;background:#fff;padding:5px 7px;min-width:0}
 main{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:14px;padding:0 18px 24px;align-items:start}
 main.setup{grid-template-columns:repeat(2,minmax(0,1fr));max-width:1150px}
-@media(max-width:980px){main{grid-template-columns:minmax(0,1fr);padding:0 10px 20px}header{padding:10px}main.setup{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:1240px){main{grid-template-columns:minmax(0,1fr);padding:0 10px 20px}header{padding:10px}}
+@media(max-width:760px){main.setup{grid-template-columns:minmax(0,1fr)}}
 .col{display:flex;flex-direction:column;gap:14px;min-width:0}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;min-width:0}
 .card h2{font:600 17px/1.2 var(--fd);margin:0 0 10px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
@@ -38,7 +39,7 @@ details{border-top:1px solid var(--line);padding:7px 0}summary{cursor:pointer;fo
 #tl canvas{position:sticky;left:0;display:block;touch-action:pan-x;cursor:crosshair}
 #tl .esp{height:1px}
 .tb{overflow-x:auto;margin-top:8px}
-table{border-collapse:collapse;width:100%;min-width:700px;table-layout:fixed}
+table{border-collapse:collapse;width:100%;min-width:810px;table-layout:fixed}
 th{font-weight:500;font-size:12.5px;color:var(--muted);text-align:left;padding:4px 5px;border-bottom:1px solid var(--line)}
 td{padding:3px 4px;border-bottom:1px solid #e2e5e9;vertical-align:top}
 td input,td select{width:100%;padding:4px 6px}

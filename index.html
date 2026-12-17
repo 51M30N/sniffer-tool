@@ -272,7 +272,7 @@ for (const k in TYPES) TYPES[k].cmds = TYPES[k].cmds.map(([cat, adr, desc, param
 });
 
 /* Adresse de l'application Apps Script (…/exec) pour le stockage en ligne. Vide = fonction désactivée. */
-const API_URL = "";
+const API_URL = "https://script.google.com/macros/s/AKfycbwRWlFIkkqNqdq7QEhZbvoG9t8jqlZwEH_zEIulHbJagkACdAWRch0QOIWQxurYc4MsTQ/exec";
 const MAX_LIGNES = 64, MAX_SEQ = 64, MAX_AUDIO = 25 * 1024 * 1024;
 const $ = id => document.getElementById(id);
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);

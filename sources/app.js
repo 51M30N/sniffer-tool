@@ -1,6 +1,6 @@
 /* Adresse de l'application Apps Script (…/exec) pour le stockage en ligne. Vide = fonction désactivée. */
 const API_URL = "https://script.google.com/macros/s/AKfycbwRWlFIkkqNqdq7QEhZbvoG9t8jqlZwEH_zEIulHbJagkACdAWRch0QOIWQxurYc4MsTQ/exec";
-const MAX_LIGNES = 64, MAX_SEQ = 64, MAX_AUDIO = 25 * 1024 * 1024;
+const MAX_LIGNES = 64, MAX_SEQ = 64;
 const $ = id => document.getElementById(id);
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 function el(tag, attrs = {}, ...kids) {
@@ -29,7 +29,7 @@ function normaliser(p) {
   b.devices = (p.devices || []).map(d => ({ host: txt(d.host), type: TYPES[d.type] && d.type !== "LOCAL" ? d.type : "AUTRE", mems: txt(d.mems), lat: n(d.lat) }));
   b.sequences = p.sequences.map(s => ({ id: txt(s.id) || uid(), nom: txt(s.nom), lignes: (s.lignes || []).map(l => ({ d: n(l.d), dev: txt(l.dev), adr: txt(l.adr), args: txt(l.args), note: txt(l.note) })) }));
   if (!b.sequences.length) b.sequences = projetVide().sequences;
-  b.audios = (p.audios || []).map(a => ({ id: txt(a.id) || uid(), nom: txt(a.nom), taille: n(a.taille), cible: txt(a.cible), cmd: a.cmd === "/playFOLDER" ? a.cmd : "/playFILE", num: n(a.num) || 1, driveId: txt(a.driveId), espace: txt(a.espace) }));
+  b.audios = (p.audios || []).map(a => ({ id: txt(a.id) || uid(), nom: txt(a.nom), taille: n(a.taille), cible: txt(a.cible), cmd: a.cmd === "/playFOLDER" ? a.cmd : "/playFILE", num: n(a.num) || 1 }));
   const f = p.filtre || {}; b.filtre = { txt: txt(f.txt), cats: { ...(f.cats || {}) }, cmds: { ...(f.cmds || {}) } };
   return b;
 }
@@ -274,9 +274,9 @@ let ctx; function actx() { if (!ctx) { const C = window.AudioContext || window.w
 const PIC = 200; /* crêtes par seconde */
 async function decoder(a, blob) { const buf = await actx().decodeAudioData(await blob.arrayBuffer()), n = Math.ceil(buf.duration * PIC), pics = new Float32Array(n), cs = []; for (let c = 0; c < buf.numberOfChannels; c++) cs.push(buf.getChannelData(c));
   const pas = buf.sampleRate / PIC; for (let i = 0; i < n; i++) { let m = 0; for (const d of cs) for (let k = Math.floor(i * pas), f = Math.min(d.length, Math.floor((i + 1) * pas)); k < f; k++) { const v = Math.abs(d[k]); if (v > m) m = v; } pics[i] = m; } tampons.set(a.id, { buf, pics }); }
-async function chargerAudios(fs, remplace) { for (const f of fs) { const a = remplace || { id: uid(), nom: f.name, taille: f.size, cible: "", cmd: "/playFILE", num: 1, driveId: "", espace: "" };
+async function chargerAudios(fs, remplace) { for (const f of fs) { const attendu = remplace || P.audios.find(x => x.nom === f.name && !tampons.has(x.id)); const a = attendu || { id: uid(), nom: f.name, taille: f.size, cible: "", cmd: "/playFILE", num: 1 };
     toast("Lecture de " + f.name + "…"); try { await decoder(a, f); } catch { toast("Fichier audio illisible : " + f.name); continue; }
-    memo(); if (remplace) { const b = P.audios.find(x => x.id === a.id); if (b) Object.assign(b, { nom: f.name, taille: f.size, driveId: "", espace: "" }); }
+    memo(); if (attendu) { const b = P.audios.find(x => x.id === a.id); if (b) Object.assign(b, { nom: f.name, taille: f.size }); }
     else { const m = P.devices.find(d => TYPES[d.type].mp3); a.cible = m ? "d:" + m.host : "s:" + seq().id; const num = (f.name.match(/^0*(\d{1,4})\D/) || [])[1]; a.num = +num || Math.max(0, ...P.audios.filter(x => x.cible === a.cible).map(x => x.num)) + 1; P.audios.push(a); }
     try { await dbOp("audio", "readwrite", o => o.put(f.slice(0, f.size, f.type), a.id)); } catch { toast("Audio chargé, mais pas gardé dans le navigateur (place insuffisante)"); }
     rendreAudios(); sauver(); $("toast").hidden = true; toutVoir(); } reJoue(); }
@@ -368,18 +368,16 @@ $("bExemple").onclick = () => { memo(); P.devices.length || (P.devices = [{ host
 
 /* ===== Stockage en ligne (Apps Script + Drive) ===== */
 async function api(action, d = {}) { let r; try { r = await fetch(API_URL, { method: "POST", body: JSON.stringify({ action, ...d }) }); r = await r.json(); } catch { throw new Error("Stockage en ligne injoignable. Vérifiez la connexion."); } if (!r.ok) { const e = new Error(r.erreur || "Erreur du stockage en ligne"); e.conflit = r.conflit; throw e; } return r; }
-const b64 = b => new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result.split(",")[1]); r.onerror = ko; r.readAsDataURL(b); });
 $("bLigne").onclick = () => { if (!API_URL) return dialogue("Stockage en ligne", [el("p", {}, "Le stockage en ligne n'est pas encore activé sur cette page. Le projet reste gardé dans ce navigateur, et « Enregistrer un fichier » en fait une copie.")]); ecranLigne(); };
 async function ecranLigne() { let r; toast("Connexion…"); try { r = await api("liste"); } catch (e) { return toast(e.message); } $("toast").hidden = true;
   const inf = el("div", { cls: "msg" }), nom = el("input", { value: P.nom, placeholder: "Nom du projet", style: "flex:1" });
   const envoyer = async force => { P.nom = nom.value.trim(); if (!P.nom) { inf.className = "msg err"; inf.textContent = "Donnez un nom au projet"; return; } $("nomProjet").value = P.nom; inf.className = "msg"; const dit = t => inf.textContent = t;
-    try { for (const a of P.audios) { if (a.driveId && a.espace === r.espace) continue; const b = await dbOp("audio", "readonly", o => o.get(a.id)); if (!b) continue; if (b.size > MAX_AUDIO) { toast(a.nom + " dépasse 25 Mo : il n'est pas envoyé en ligne"); continue; } dit("Envoi de " + a.nom + "…"); const x = await api("envoyerAudio", { nom: a.nom, type: b.type, data: await b64(b) }); a.driveId = x.id; a.espace = r.espace; }
-      dit("Enregistrement…"); const meme = ligneEnLigne && ligneEnLigne.espace === r.espace && ligneEnLigne.nom === P.nom; const x = await api("enregistrer", { nom: P.nom, projet: P, version: meme ? ligneEnLigne.version : "", force: !!force }); ligneEnLigne = { espace: r.espace, nom: P.nom, version: x.version }; sauver(); toast("Projet enregistré en ligne"); $("dlg").close(); }
+    try { dit("Enregistrement…"); const meme = ligneEnLigne && ligneEnLigne.espace === r.espace && ligneEnLigne.nom === P.nom; const x = await api("enregistrer", { nom: P.nom, projet: P, version: meme ? ligneEnLigne.version : "", force: !!force }); ligneEnLigne = { espace: r.espace, nom: P.nom, version: x.version }; sauver(); toast("Projet enregistré en ligne" + (P.audios.length ? " (sons non envoyés, seulement leur nom)" : "")); $("dlg").close(); }
     catch (e) { inf.className = "msg err"; inf.replaceChildren(e.message + " "); if (e.conflit) inf.append(el("button", { cls: "btn d p", onclick: () => envoyer(true) }, "Remplacer")); } };
-  dialogue("En ligne", [el("p", { cls: "note", style: "margin:0 0 10px" }, "Espace commun : les projets sont visibles et modifiables par toute personne qui utilise cette page."), el("div", { cls: "row" }, nom, el("button", { cls: "btn", onclick: async e => { e.target.disabled = true; await envoyer(); e.target.disabled = false; } }, "Enregistrer en ligne")), inf, el("h2", { style: "margin-top:18px;font-size:17px" }, "Ouvrir un projet"),
+  dialogue("En ligne", [el("p", { cls: "note", style: "margin:0 0 10px" }, "Espace commun : les projets sont visibles et modifiables par toute personne qui utilise cette page. Les sons restent sur cet ordinateur : seul le nom du fichier est enregistré."), el("div", { cls: "row" }, nom, el("button", { cls: "btn", onclick: async e => { e.target.disabled = true; await envoyer(); e.target.disabled = false; } }, "Enregistrer en ligne")), inf, el("h2", { style: "margin-top:18px;font-size:17px" }, "Ouvrir un projet"),
     ...(r.projets.length ? r.projets.map(p => el("div", { cls: "row", style: "justify-content:space-between;border-top:1px solid var(--line);padding:7px 0" }, el("span", {}, p.nom, el("span", { cls: "aide" }, " " + new Date(p.version).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" }))), el("button", { cls: "btn g p", onclick: () => remplacer(() => ouvrirLigne(p, r.espace), "Ouvrir « " + p.nom + " »") }, "Ouvrir"))) : [el("p", { cls: "note" }, "Aucun projet en ligne.")])]); }
 async function ouvrirLigne(p, espace) { $("dlg").close(); toast("Ouverture…"); try { const r = await api("ouvrir", { id: p.id }); ligneEnLigne = { espace, nom: p.nom, version: r.version }; poserProjet(normaliser(r.projet));
-    for (const a of P.audios) { const loc = await dbOp("audio", "readonly", o => o.get(a.id)).catch(() => null); if (loc || !a.driveId) continue; toast("Téléchargement de " + a.nom + "…"); try { const x = await api("lireAudio", { id: a.driveId }), b = await (await fetch("data:" + (x.type || "audio/mpeg") + ";base64," + x.data)).blob(); await dbOp("audio", "readwrite", o => o.put(b, a.id)); } catch { toast("Audio introuvable en ligne : " + a.nom); } } await retrouverAudios(); } catch (e) { toast(e.message); } }
+    await retrouverAudios(); } catch (e) { toast(e.message); } }
 
 /* ===== Démarrage ===== */
 function tout() { $("nomProjet").value = P.nom; if (S >= P.sequences.length) S = 0; $("seqNom").value = seq().nom; rendreDevs(); rendreFiltres(); rendreAudios(); rendreOnglets(); rendreLignes(); }

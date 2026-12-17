@@ -6,3 +6,4 @@ Le texte obtenu se colle dans la page Sequences du Sniffer. Firmware de référe
 - `index.html` : l'appli, en une seule page. Généré par `python3 build.py` (dans `sources/`), ne pas le modifier à la main.
 - `sources/commandes.js` : messages OSC proposés pour chaque appareil.
 - `sources/app.js` : première ligne utile, `API_URL` = adresse `/exec` du stockage en ligne (vide = désactivé).
+- Les sons ne sont jamais envoyés : le projet en ligne ne contient que le nom du fichier.

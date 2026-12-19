@@ -1,8 +1,8 @@
 <header>
-  <h1>Séquenceur SNIFFER</h1>
-  <nav class="onglets" aria-label="Pages"><a href="#sequence" id="nSeq">Séquence</a><a href="#setup" id="nSet">Setup</a><a href="#notice" id="nNot">Notice</a></nav>
+  <h1><a href="#accueil">Séquenceur SNIFFER</a></h1>
+  <nav class="onglets" aria-label="Pages"><a href="#sequence" id="nSeq">Séquence</a><a href="#setup" id="nSet">Setup</a><a href="#notice" id="nNot">Notice</a><a href="#admin" id="nAdm" hidden>Admin</a><a href="#connexion" id="nCpt">Se connecter</a></nav>
   <input id="nomProjet" class="nom" aria-label="Nom du projet" placeholder="Nom du projet">
-  <div class="row">
+  <div class="row outils">
     <button class="btn g" id="bNouveau">Nouveau</button>
     <button class="btn g" id="bOuvrir">Ouvrir un fichier</button>
     <button class="btn g" id="bFichier">Enregistrer un fichier</button>
@@ -11,6 +11,20 @@
   </div>
   <input type="file" id="fOuvrir" multiple hidden accept=".sniff,.txt,.json,audio/*">
 </header>
+<main id="pAcc" class="accueil" hidden>
+  <section class="card">
+    <h2>Écrire les séquences du Sniffer</h2>
+    <p>Lumière, son, pixels, moteurs : composez la suite de messages OSC envoyés à vos appareils hardwareOSC, calez-la sur un son, puis collez-la dans le Sniffer.</p>
+    <div class="row" id="aEntrer"></div>
+    <dl><dt>Accès direct</dt><dd>Sans inscription. Votre projet reste dans ce navigateur et s'enregistre en fichier.</dd>
+    <dt>Avec un compte</dt><dd>En plus, vos projets sont enregistrés en ligne et vous les retrouvez sur tous vos ordinateurs.</dd></dl>
+    <p class="note"><a href="#notice">Lire la notice</a></p>
+  </section>
+  <section class="card" id="aEx" hidden><h2>Exemples à ouvrir</h2><div id="aExL"></div></section>
+</main>
+<main id="pCpt" class="compte" hidden></main>
+<main id="pAdm" class="admin" hidden></main>
+<div id="bandeau" hidden></div>
 <main id="pSeq">
   <div class="col c2">
     <section class="card">

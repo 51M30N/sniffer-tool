@@ -8,5 +8,5 @@ open("../index.html","w",encoding="utf8").write(f'''<!DOCTYPE html>
 {r("style.css")}</style></head><body>
 {r("corps.html").replace("<!--NOTICE-->", r("notice.html").rstrip())}<script>
 {r("commandes.js")}
-{r("app.js")}</script></body></html>
+{r("app.js").replace("/* ===== Démarrage", r("comptes.js") + "/* ===== Démarrage")}</script></body></html>
 ''')

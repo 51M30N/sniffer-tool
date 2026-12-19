@@ -8,3 +8,4 @@ Le texte obtenu se colle dans la page Sequences du Sniffer. Firmware de référe
 - `sources/app.js` : première ligne utile, `API_URL` = adresse `/exec` du stockage en ligne (vide = désactivé).
 - Les sons ne sont jamais envoyés : le projet en ligne ne contient que le nom du fichier.
 - `sources/notice.html` : texte de la page Notice, à mettre à jour avec chaque changement visible.
+- `sources/comptes.js` : accueil, connexion, projets en ligne et administration. Parle au service de comptes commun aux outils hardwareOSC (script Apps Script, non publié ici).

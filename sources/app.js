@@ -14,7 +14,7 @@ function el(tag, attrs = {}, ...kids) {
 let tt; function toast(m) { $("toast").textContent = m; $("toast").hidden = false; clearTimeout(tt); tt = setTimeout(() => $("toast").hidden = true, 3500); }
 
 /* ===== Projet ===== */
-const projetVide = () => ({ v: 1, nom: "", devices: [], sequences: [{ id: uid(), nom: "autostart", lignes: [] }], audios: [], filtre: { txt: "", cats: {}, cmds: {} } });
+const projetVide = () => ({ app: "sequenceur-sniffer", v: 1, nom: "", devices: [], sequences: [{ id: uid(), nom: "autostart", lignes: [] }], audios: [], filtre: { txt: "", cats: {}, cmds: {} } });
 let P = projetVide(), S = 0, sel = new Set(), ancre = -1, pos = 0, pps = 40, joue = null, ligneEnLigne = null;
 const tampons = new Map(); /* id audio -> {buf, pics} */
 const seq = () => P.sequences[S];
@@ -249,6 +249,15 @@ function detecter(ls) { const nv = [...new Set(ls.map(l => l.dev))].filter(h => 
   const inc = P.devices.filter(d => nv.includes(d.host) && d.type === "AUTRE").length; toast(nv.length + " périphérique(s) ajouté(s) depuis le texte" + (inc ? `, ${inc} sans type reconnu : à préciser dans Setup` : "")); }
 const nettoyer = h => h.trim().replace(/[<'"]/g, "");
 $("devAjout").onclick = () => { const hs = $("devNoms").value.split(/[\s,;]+/).map(nettoyer).filter(Boolean); if (!hs.length) return $("devNoms").focus(); const ok = [...new Set(hs)].filter(h => h !== "localhost" && !dev(h)); if (ok.length < hs.length) toast("Hostname déjà dans la liste : chaque appareil doit avoir le sien"); if (!ok.length) return; memo(); ok.forEach(h => P.devices.push({ host: h, type: $("devType").value, mems: "", lat: 0 })); $("devNoms").value = ""; $("devNoms").focus(); tout(); sauver(); };
+/* Chargement partiel : ajoute les périphériques d'un autre projet, sans toucher à ceux déjà présents */
+function ajouterDevs(p) {
+  if (!p || !Array.isArray(p.devices)) throw new Error("Ce fichier ne contient pas de périphériques.");
+  const ds = normaliser({ sequences: [], devices: p.devices }).devices.filter(d => d.host && d.host !== "localhost"), nv = ds.filter((d, i) => !dev(d.host) && ds.findIndex(x => x.host === d.host) === i), deja = ds.length - nv.length;
+  if (nv.length) { memo(); P.devices.push(...nv); tout(); sauver(); reJoue(); }
+  toast((nv.length ? `${nv.length} périphérique${nv.length > 1 ? "s" : ""} ajouté${nv.length > 1 ? "s" : ""}` : "Aucun périphérique à ajouter") + (deja ? ` · ${deja} déjà dans la liste, inchangé${deja > 1 ? "s" : ""}` : ""));
+}
+$("devJson").onclick = () => $("fDevs").click();
+$("fDevs").onchange = async e => { const f = e.target.files[0]; e.target.value = ""; if (!f) return; try { ajouterDevs(JSON.parse(await f.text())); } catch (x) { toast(x instanceof SyntaxError ? "Fichier projet illisible" : x.message); } };
 $("devNoms").onkeydown = e => { if (e.key === "Enter") $("devAjout").click(); };
 const optionsType = v => Object.entries(TYPES).filter(([k]) => k !== "LOCAL").map(([k, t]) => el("option", { value: k, selected: k === v }, t.nom));
 function rendreDevs() {
@@ -312,27 +321,33 @@ function aller(p) { pos = Math.max(0, p); if (joue) demarrer(pos); dessiner(); }
 $("tPlay").onclick = lecture; $("tDebut").onclick = () => { aller(0); $("tl").scrollLeft = 0; };
 
 /* ===== Ligne de temps ===== */
-const G = () => innerWidth < 700 ? 74 : 116, HR = 24, HO = 64, HL = 24; let glisse = null, derniere = -1;
+const G = () => innerWidth < 700 ? 74 : 116, HR = 24, HO = 56, HL = 24; let glisse = null, derniere = -1;
 const pistes = () => [...new Set(L().map(l => l.dev || "?"))];
+/* Disposition : pistes guides en haut, puis pour chaque périphérique sa bande audio (s'il joue un son) et ses points */
+function dispo(ps, sg) { let y = HR; const bandes = [], pts = {}, bande = (nom, coul, s) => { bandes.push({ nom, coul, s, y }); y += HO; };
+  sg.filter(s => s.a.cible[0] === "s").forEach(s => bande("Guide", "#c9d0d6", [s]));
+  for (const p of ps) { const s = sg.filter(s => s.a.cible === "d:" + p); if (s.length) bande("", clair(coul(p)), s); pts[p] = y; y += HL; }
+  return { bandes, pts, H: Math.max(y, HR + HL) + 8 }; }
 function zoomer(f, x) { const w = $("tl"), vx = x ?? (w.clientWidth - G()) / 2, t = (w.scrollLeft + vx) / pps; pps = Math.max(.5, Math.min(1500, pps * f)); dessiner(); w.scrollLeft = t * pps - vx; dessiner(); }
 function toutVoir() { if ($("pSeq").hidden) return; pps = Math.max(.5, Math.min(400, ($("tl").clientWidth - G() - 24) / Math.max(5, duree() / 1000))); $("tl").scrollLeft = 0; dessiner(); }
 function dessiner() {
-  if ($("pSeq").hidden) return; const w = $("tl"), cv = $("cv"), W = w.clientWidth, g = G(), ps = pistes(), sg = segments(), hs = sg.length ? HO : 0, H = HR + hs + Math.max(1, ps.length) * HL + 8, r = devicePixelRatio || 1, t = absolus(L());
+  if ($("pSeq").hidden) return; const w = $("tl"), cv = $("cv"), W = w.clientWidth, g = G(), ps = pistes(), sg = segments(), { bandes, pts, H } = dispo(ps, sg), r = devicePixelRatio || 1, t = absolus(L());
   $("esp").style.width = g + (duree() / 1000 + 3) * pps + "px"; if (cv.width !== Math.round(W * r) || cv.height !== Math.round(H * r)) { cv.width = Math.round(W * r); cv.height = Math.round(H * r); cv.style.width = W + "px"; cv.style.height = H + "px"; }
   const c = cv.getContext("2d"), sl = w.scrollLeft, X = ms => g + ms / 1000 * pps - sl; c.setTransform(r, 0, 0, r, 0, 0); c.fillStyle = "#2c3136"; c.fillRect(0, 0, W, H); c.font = "12px " + getComputedStyle(document.body).getPropertyValue("--fb");
   const pas = [.01, .05, .1, .5, 1, 2, 5, 10, 30, 60, 300, 600].find(p => p * pps >= 64) || 1800; c.textBaseline = "middle";
   for (let s = Math.floor(sl / pps / pas) * pas; s * pps - sl < W; s += pas) { const x = X(s * 1000); if (x < g - 1) continue; c.fillStyle = "#454c53"; c.fillRect(x, 0, 1, H); c.fillStyle = "#c9d0d6"; c.fillText(Math.floor(s / 60 + 1e-9) + ":" + (s % 60).toFixed(pas < .1 ? 2 : pas < 1 ? 1 : 0).padStart(pas < .1 ? 5 : pas < 1 ? 4 : 2, "0"), x + 4, HR / 2); }
-  for (const s of sg) { const b = tampons.get(s.a.id), x0 = Math.max(g, X(s.t)), x1 = Math.min(W, X(s.t + s.dur)); if (x1 <= x0) continue; c.fillStyle = "rgba(255,255,255,.07)"; c.fillRect(x0, HR, x1 - x0, hs - 4); c.fillStyle = "#f0b27a";
-    for (let x = Math.floor(x0); x < x1; x++) { const a = ((x - g + sl) / pps * 1000 - s.t + s.off) / 1000 * PIC, f = a + PIC / pps; let m = 0; for (let k = Math.max(0, Math.floor(a)); k <= f && k < b.pics.length; k++) if (b.pics[k] > m) m = b.pics[k]; const h = Math.max(1, m * (hs - 10)); c.fillRect(x, HR + (hs - 4) / 2 - h / 2, 1, h); }
-    c.save(); c.beginPath(); c.rect(x0, HR, x1 - x0, hs); c.clip(); c.fillStyle = "rgba(35,40,44,.85)"; c.fillRect(x0, HR, c.measureText(s.a.nom).width + 10, 17); c.fillStyle = "#fff"; c.fillText(s.a.nom, x0 + 5, HR + 9); c.restore(); }
-  ps.forEach((p, i) => { const y = HR + hs + i * HL; c.fillStyle = i % 2 ? "#30363c" : "#353b42"; c.fillRect(g, y, W - g, HL); });
-  L().forEach((l, i) => { const x = X(t[i]), y = HR + hs + ps.indexOf(l.dev || "?") * HL; if (x < g - 6 || x > W + 6) return; const s = sel.has(i); c.fillStyle = "rgba(255,255,255," + (s ? .55 : .13) + ")"; c.fillRect(x, HR, 1, H - HR); c.fillStyle = clair(coul(l.dev)); c.beginPath(); c.arc(x, y + HL / 2, s ? 8 : 5.5, 0, 7); c.fill(); if (s) { c.strokeStyle = "#fff"; c.lineWidth = 2; c.stroke(); } });
+  for (const bd of bandes) { const y = bd.y, h0 = HO - 4; c.fillStyle = "#272c31"; c.fillRect(g, y, W - g, h0);
+    for (const s of bd.s) { const b = tampons.get(s.a.id), x0 = Math.max(g, X(s.t)), x1 = Math.min(W, X(s.t + s.dur)); if (x1 <= x0) continue; c.fillStyle = "rgba(255,255,255,.09)"; c.fillRect(x0, y, x1 - x0, h0); c.fillStyle = bd.coul;
+      for (let x = Math.floor(x0); x < x1; x++) { const a = ((x - g + sl) / pps * 1000 - s.t + s.off) / 1000 * PIC, f = a + PIC / pps; let m = 0; for (let k = Math.max(0, Math.floor(a)); k <= f && k < b.pics.length; k++) if (b.pics[k] > m) m = b.pics[k]; const h = Math.max(1, m * (h0 - 4)); c.fillRect(x, y + h0 / 2 - h / 2, 1, h); }
+      c.save(); c.beginPath(); c.rect(x0, y, x1 - x0, h0); c.clip(); c.fillStyle = "rgba(35,40,44,.85)"; c.fillRect(x0, y, c.measureText(s.a.nom).width + 10, 17); c.fillStyle = "#fff"; c.fillText(s.a.nom, x0 + 5, y + 9); c.restore(); } }
+  ps.forEach((p, i) => { c.fillStyle = i % 2 ? "#30363c" : "#353b42"; c.fillRect(g, pts[p], W - g, HL); });
+  L().forEach((l, i) => { const x = X(t[i]), y = pts[l.dev || "?"]; if (x < g - 6 || x > W + 6) return; const s = sel.has(i); c.fillStyle = "rgba(255,255,255," + (s ? .55 : .13) + ")"; c.fillRect(x, HR, 1, H - HR); c.fillStyle = clair(coul(l.dev)); c.beginPath(); c.arc(x, y + HL / 2, s ? 8 : 5.5, 0, 7); c.fill(); if (s) { c.strokeStyle = "#fff"; c.lineWidth = 2; c.stroke(); } });
   const p = posActuelle(), xp = X(p); if (xp >= g) { c.fillStyle = "#ff8a2b"; c.fillRect(xp - 1, 0, 2, H); }
-  c.fillStyle = "#23282c"; c.fillRect(0, 0, g, H); ps.forEach((h, i) => { const y = HR + hs + i * HL + HL / 2; c.fillStyle = clair(coul(h)); c.fillRect(0, y - 8, 4, 16); c.fillStyle = "#e8ecef"; let n = h; while (n.length > 3 && c.measureText(n).width > g - 16) n = n.slice(0, -2) + "…"; c.fillText(n, 10, y); }); if (hs) { c.fillStyle = "#aab3bb"; c.fillText("Audio", 10, HR + hs / 2); }
+  c.fillStyle = "#23282c"; c.fillRect(0, 0, g, H); ps.forEach((h, i) => { const y = pts[h] + HL / 2, son = bandes.some(b => b.s[0].a.cible === "d:" + h) ? HO : 0; c.fillStyle = clair(coul(h)); c.fillRect(0, y - 8 - son, 4, 16 + son); c.fillStyle = "#e8ecef"; let n = h; while (n.length > 3 && c.measureText(n).width > g - 16) n = n.slice(0, -2) + "…"; c.fillText(n, 10, y); }); bandes.forEach(b => { c.fillStyle = "#aab3bb"; c.fillText(b.nom || "Son", 10, b.y + HO / 2 - 2); });
   $("tPos").textContent = fmt(p); let d = -1; if (joue) for (let i = 0; i < t.length; i++) if (t[i] <= p) d = i; if (d !== derniere) { const tr = $("lignes").children; if (tr[derniere]) tr[derniere].classList.remove("joue"); if (tr[d]) tr[d].classList.add("joue"); derniere = d; }
 }
 const clair = h => "#" + [1, 3, 5].map(i => Math.round(parseInt(h.slice(i, i + 2), 16) * .5 + 255 * .5).toString(16).padStart(2, "0")).join("");
-function viser(e) { const b = $("cv").getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top, ps = pistes(), hs = segments().length ? HO : 0, t = absolus(L()), tol = e.pointerType === "mouse" ? 8 : 16; let m = -1, dm = tol; L().forEach((l, i) => { const dx = Math.abs(G() + t[i] / 1000 * pps - $("tl").scrollLeft - x), dy = Math.abs(HR + hs + (ps.indexOf(l.dev || "?") + .5) * HL - y); if (dx < dm + (sel.has(i) ? .5 : 0) && dy <= HL / 2 + 2) { dm = dx; m = i; } }); return { i: m, t: Math.max(0, (x - G() + $("tl").scrollLeft) / pps * 1000), x }; }
+function viser(e) { const b = $("cv").getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top, { pts } = dispo(pistes(), segments()), t = absolus(L()), tol = e.pointerType === "mouse" ? 8 : 16; let m = -1, dm = tol; L().forEach((l, i) => { const dx = Math.abs(G() + t[i] / 1000 * pps - $("tl").scrollLeft - x), dy = Math.abs(pts[l.dev || "?"] + HL / 2 - y); if (dx < dm + (sel.has(i) ? .5 : 0) && dy <= HL / 2 + 2) { dm = dx; m = i; } }); return { i: m, t: Math.max(0, (x - G() + $("tl").scrollLeft) / pps * 1000), x }; }
 $("cv").addEventListener("pointerdown", e => { const v = viser(e); if (v.x < G() || e.button) return; if (v.i >= 0) { choisirLigne(v.i, {}); voirLigne(); const l = L()[v.i]; glisse = { l, x: e.clientX, i: v.i, base: absolus(L()), ls: [...L()], bouge: 0 }; $("cv").style.touchAction = "none"; } else { glisse = e.pointerType === "mouse" ? { tete: 1 } : null; aller(v.t); } try { $("cv").setPointerCapture(e.pointerId); } catch {} });
 $("cv").addEventListener("pointermove", e => { if (!glisse) { $("cv").style.cursor = viser(e).i >= 0 ? "ew-resize" : "crosshair"; return; } if (glisse.tete) return aller(viser(e).t); const dx = e.clientX - glisse.x; if (!glisse.bouge && Math.abs(dx) < 3) return; if (!glisse.bouge) { memo(); glisse.bouge = 1; } const dt = Math.round(Math.max(-glisse.base[glisse.i], dx / pps * 1000)); seq().lignes = [...glisse.ls]; sel = new Set([glisse.i]); poserTemps(seq(), glisse.base.map((x, k) => k === glisse.i || (suite() && k > glisse.i) ? x + dt : x)); dessiner(); $("tPos").textContent = fmt(absolus(L())[[...sel][0]]); });
 const finGlisse = () => { const g = glisse; glisse = null; $("cv").style.touchAction = "pan-x"; if (g && g.bouge) { rendreLignes(); voirLigne(); sauver(); reJoue(); } }; $("cv").addEventListener("pointerup", finGlisse); $("cv").addEventListener("pointercancel", finGlisse);
@@ -375,13 +390,13 @@ async function ecranLigne() { let r; toast("Connexion…"); try { r = await api(
     try { dit("Enregistrement…"); const meme = ligneEnLigne && ligneEnLigne.espace === r.espace && ligneEnLigne.nom === P.nom; const x = await api("enregistrer", { nom: P.nom, projet: P, version: meme ? ligneEnLigne.version : "", force: !!force }); ligneEnLigne = { espace: r.espace, nom: P.nom, version: x.version }; sauver(); toast("Projet enregistré en ligne" + (P.audios.length ? " (sons non envoyés, seulement leur nom)" : "")); $("dlg").close(); }
     catch (e) { inf.className = "msg err"; inf.replaceChildren(e.message + " "); if (e.conflit) inf.append(el("button", { cls: "btn d p", onclick: () => envoyer(true) }, "Remplacer")); } };
   dialogue("En ligne", [el("p", { cls: "note", style: "margin:0 0 10px" }, "Espace commun : les projets sont visibles et modifiables par toute personne qui utilise cette page. Les sons restent sur cet ordinateur : seul le nom du fichier est enregistré."), el("div", { cls: "row" }, nom, el("button", { cls: "btn", onclick: async e => { e.target.disabled = true; await envoyer(); e.target.disabled = false; } }, "Enregistrer en ligne")), inf, el("h2", { style: "margin-top:18px;font-size:17px" }, "Ouvrir un projet"),
-    ...(r.projets.length ? r.projets.map(p => el("div", { cls: "row", style: "justify-content:space-between;border-top:1px solid var(--line);padding:7px 0" }, el("span", {}, p.nom, el("span", { cls: "aide" }, " " + new Date(p.version).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" }))), el("button", { cls: "btn g p", onclick: () => remplacer(() => ouvrirLigne(p, r.espace), "Ouvrir « " + p.nom + " »") }, "Ouvrir"))) : [el("p", { cls: "note" }, "Aucun projet en ligne.")])]); }
+    ...(r.projets.length ? r.projets.map(p => el("div", { cls: "row", style: "justify-content:space-between;border-top:1px solid var(--line);padding:7px 0" }, el("span", {}, p.nom, el("span", { cls: "aide" }, " " + new Date(p.version).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" }))), el("span", { cls: "row" }, el("button", { cls: "btn g p", title: "Ajoute ses périphériques au projet ouvert", onclick: async e => { e.target.disabled = true; try { const x = await api("ouvrir", { id: p.id }); $("dlg").close(); ajouterDevs(x.projet); } catch (x) { toast(x.message); e.target.disabled = false; } } }, "Périphériques seuls"), el("button", { cls: "btn g p", onclick: () => remplacer(() => ouvrirLigne(p, r.espace), "Ouvrir « " + p.nom + " »") }, "Ouvrir")))) : [el("p", { cls: "note" }, "Aucun projet en ligne.")])]); }
 async function ouvrirLigne(p, espace) { $("dlg").close(); toast("Ouverture…"); try { const r = await api("ouvrir", { id: p.id }); ligneEnLigne = { espace, nom: p.nom, version: r.version }; poserProjet(normaliser(r.projet));
     await retrouverAudios(); } catch (e) { toast(e.message); } }
 
 /* ===== Démarrage ===== */
 function tout() { $("nomProjet").value = P.nom; if (S >= P.sequences.length) S = 0; $("seqNom").value = seq().nom; rendreDevs(); rendreFiltres(); rendreAudios(); rendreOnglets(); rendreLignes(); }
-function page() { const s = location.hash === "#setup"; $("pSet").hidden = !s; $("pSeq").hidden = s; $("nSet").toggleAttribute("aria-current", s); $("nSeq").toggleAttribute("aria-current", !s); $(s ? "nSet" : "nSeq").setAttribute("aria-current", "page"); fermerSug(); scrollTo(0, 0); if (!s) { rendreLignes(); dessiner(); } }
+function page() { const h = { "#setup": "Set", "#notice": "Not" }[location.hash] || "Seq"; for (const k of ["Seq", "Set", "Not"]) { $("p" + k).hidden = k !== h; k === h ? $("n" + k).setAttribute("aria-current", "page") : $("n" + k).removeAttribute("aria-current"); } fermerSug(); scrollTo(0, 0); if (h === "Seq") { rendreLignes(); dessiner(); } }
 addEventListener("hashchange", page);
 $("devType").append(...optionsType("BOITADMX")); $("bUndo").disabled = true;
 (async () => { try { const r = await dbOp("kv", "readonly", o => o.get("projet")); if (r) { P = normaliser(r.P); S = r.S || 0; ligneEnLigne = r.ligneEnLigne || null; } } catch {} tout(); page(); toutVoir(); retrouverAudios(); })();

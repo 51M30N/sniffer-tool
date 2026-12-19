@@ -65,3 +65,5 @@ body.depot::after{content:"Déposer les fichiers (.sniff, .txt, projet, audio)";
 @media(pointer:coarse){.btn.p,.ic{min-height:36px}td input,td select{font-size:16px}}
 header .onglets{margin:0}.onglets a{border:1px solid var(--line);border-radius:7px;padding:6px 13px;font-size:14px;text-decoration:none;color:inherit}.onglets a[aria-current=page]{background:var(--ink);color:#fff;border-color:var(--ink)}
 .vide a{color:var(--accent)}.vide p{margin:0 0 8px}
+main.notice{display:block;max-width:820px;margin:0 auto}.notice h3{font:600 18px/1.25 var(--fd);margin:24px 0 6px}.notice p{margin:8px 0;max-width:70ch}.notice li{margin:5px 0;max-width:68ch}.notice ol,.notice ul{padding-left:22px;margin:8px 0}.notice a{color:var(--accent)}
+.notice code{font:13.5px var(--fm);background:#e9edf1;border-radius:4px;padding:1px 5px;overflow-wrap:anywhere}.notice table{min-width:0;table-layout:auto}.notice th{font-size:14px;color:var(--ink);font-weight:600;width:170px;vertical-align:top;padding:7px 10px 7px 0;border-bottom:1px solid #e2e5e9}.notice td{padding:7px 0}

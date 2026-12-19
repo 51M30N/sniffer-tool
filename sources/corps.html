@@ -1,6 +1,6 @@
 <header>
   <h1>Séquenceur SNIFFER</h1>
-  <nav class="onglets" aria-label="Pages"><a href="#sequence" id="nSeq">Séquence</a><a href="#setup" id="nSet">Setup</a></nav>
+  <nav class="onglets" aria-label="Pages"><a href="#sequence" id="nSeq">Séquence</a><a href="#setup" id="nSet">Setup</a><a href="#notice" id="nNot">Notice</a></nav>
   <input id="nomProjet" class="nom" aria-label="Nom du projet" placeholder="Nom du projet">
   <div class="row">
     <button class="btn g" id="bNouveau">Nouveau</button>
@@ -56,11 +56,14 @@
         <input id="devNoms" class="mono" style="flex:1 1 100%" aria-label="Hostname à ajouter" placeholder="BOITADMX RING-1 …" title="Un ou plusieurs hostnames, séparés par des espaces">
         <select id="devType" aria-label="Type d'appareil" style="flex:1"></select>
         <button class="btn" id="devAjout">Ajouter</button>
+        <button class="btn g" id="devJson" title="Ajoute les périphériques d'un projet enregistré, sans toucher à ceux déjà dans la liste">Charger depuis un projet (.json)</button>
+        <input type="file" id="fDevs" accept=".json" hidden>
       </div><div id="devs" style="margin-top:10px"></div></section>
     <section class="card"><h2>Filtre des suggestions</h2>
       <label class="note" for="filtreTxt" style="margin:0">Masquer les messages contenant</label>
       <input id="filtreTxt" class="mono" style="width:100%;margin:3px 0 10px" placeholder="ex. flash, scaleOne">
       <div id="filtres"></div></section>
 </main>
+<!--NOTICE-->
 <div id="sug" role="listbox" hidden></div><div id="toast" role="status" hidden></div>
 <dialog id="dlg"></dialog>

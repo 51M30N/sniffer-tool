@@ -6,7 +6,7 @@ open("../index.html","w",encoding="utf8").write(f'''<!DOCTYPE html>
 <meta name="description" content="Écrire les séquences OSC du Sniffer hardwareOSC : périphériques, messages suggérés, calage sur un fichier audio.">
 <style>
 {r("style.css")}</style></head><body>
-{r("corps.html")}<script>
+{r("corps.html").replace("<!--NOTICE-->", r("notice.html").rstrip())}<script>
 {r("commandes.js")}
 {r("app.js")}</script></body></html>
 ''')

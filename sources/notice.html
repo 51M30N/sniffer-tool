@@ -1,0 +1,73 @@
+<main id="pNot" class="notice" hidden>
+  <article class="card">
+    <h2>Notice</h2>
+    <p>Le séquenceur sert à écrire les séquences du Sniffer hardwareOSC&nbsp;: des messages OSC envoyés à vos appareils, chacun à un moment précis. Le résultat est un texte à coller dans la page <b>Sequences</b> du Sniffer.</p>
+
+    <h3>En cinq étapes</h3>
+    <ol>
+      <li><a href="#setup">Setup</a>&nbsp;: ajoutez vos appareils avec leur hostname exact et leur type.</li>
+      <li>Séquence&nbsp;: donnez un nom à la séquence, puis ajoutez des lignes. Les messages possibles sont proposés selon l'appareil.</li>
+      <li>Chargez le son si vous en utilisez un, et calez les lignes dessus.</li>
+      <li>«&nbsp;Copier le nom&nbsp;» et «&nbsp;Copier le texte&nbsp;», puis collez-les dans la page Sequences du Sniffer et enregistrez.</li>
+      <li>Lancez la séquence depuis le Sniffer (QuickLink, ou <code>/memory/recall</code> suivi du nom).</li>
+    </ol>
+    <p>La séquence nommée <code>autostart</code> est lancée au démarrage du Sniffer.</p>
+
+    <h3>Une ligne de séquence</h3>
+    <p><code>500 BOITADMX /subMaster/1 255 2000</code></p>
+    <table><tbody>
+      <tr><th>500</th><td>Attente en millisecondes depuis la ligne précédente</td></tr>
+      <tr><th>BOITADMX</th><td>Hostname de l'appareil, ou <code>localhost</code> pour le Sniffer lui-même</td></tr>
+      <tr><th>/subMaster/1</th><td>Message OSC&nbsp;: respectez les majuscules</td></tr>
+      <tr><th>255 2000</th><td>Arguments, séparés par des espaces. Un texte avec des espaces, ou un nom fait seulement de chiffres, se met entre guillemets&nbsp;: <code>"12"</code></td></tr>
+    </tbody></table>
+    <p>Sous chaque ligne, une remarque rouge signale une erreur à corriger, une remarque orange un point à vérifier. La colonne Repère est pour vous&nbsp;: elle n'est pas copiée.</p>
+
+    <h3>Caler sur un son</h3>
+    <ul>
+      <li>«&nbsp;Charger un fichier audio&nbsp;»&nbsp;: prenez le même fichier que sur la carte SD du lecteur. Indiquez dans quel lecteur il se trouve et son numéro. Sa forme d'onde apparaît sur la ligne <code>/playFILE</code> qui le lance.</li>
+      <li>Chaque lecteur a sa propre bande de son, au-dessus de ses points.</li>
+      <li>«&nbsp;Piste guide&nbsp;»&nbsp;: le son sert de repère dans l'appli, aucun appareil ne le joue.</li>
+      <li>«&nbsp;Retard du son&nbsp;», dans Setup&nbsp;: temps entre le message et le début réel du son, à mesurer sur votre lecteur.</li>
+      <li>Le volume entendu ici est un aperçu&nbsp;: seul l'appareil donne le vrai niveau.</li>
+    </ul>
+
+    <h3>Déplacer les lignes</h3>
+    <table><tbody>
+      <tr><th>Glisser un point</th><td>Déplace la ligne dans le temps</td></tr>
+      <tr><th>Espace</th><td>Lecture, pause</td></tr>
+      <tr><th>K</th><td>Cale la ligne sélectionnée au curseur, puis passe à la suivante&nbsp;: pratique pendant la lecture</td></tr>
+      <tr><th>N</th><td>Nouvelle ligne au curseur</td></tr>
+      <tr><th>← →</th><td>Après un clic sur la ligne de temps&nbsp;: déplace de 10 ms, ou de 100 ms avec Maj</td></tr>
+      <tr><th>Ctrl + molette</th><td>Zoom</td></tr>
+      <tr><th>Suppr</th><td>Supprime les lignes sélectionnées</td></tr>
+      <tr><th>Ctrl + Z</th><td>Annule</td></tr>
+    </tbody></table>
+    <p>Par défaut, les autres lignes ne bougent pas. Cochez «&nbsp;décaler aussi toutes les suivantes&nbsp;» pour pousser la suite de la séquence.</p>
+
+    <h3>Enchaîner des séquences</h3>
+    <p><code>0 localhost /memory/recall suite</code> lance la séquence «&nbsp;suite&nbsp;». Placez cette ligne en dernier&nbsp;: elle termine la séquence en cours.</p>
+    <p>Le Sniffer accepte 64 lignes par séquence et 64 séquences. Au-delà de 64 lignes, l'appli découpe toute seule&nbsp;: copiez chaque partie sous le nom indiqué.</p>
+
+    <h3>Filtrer les suggestions</h3>
+    <p>Dans Setup, cochez les familles de messages utiles à chaque type d'appareil. Les substicks, les réglages et le réseau sont masqués au départ. Un message masqué reste utilisable en le tapant.</p>
+
+    <h3>Enregistrer</h3>
+    <table><tbody>
+      <tr><th>Automatique</th><td>Le projet et ses sons restent dans ce navigateur. N'ouvrez qu'un onglet à la fois.</td></tr>
+      <tr><th>Enregistrer un fichier</th><td>Un <code>.json</code> avec tout le projet&nbsp;: séquences, appareils, filtres. Les sons n'y sont pas, seulement leur nom.</td></tr>
+      <tr><th>En ligne</th><td>Même contenu, dans un espace commun à tous&nbsp;: donnez un nom reconnaissable à votre projet.</td></tr>
+      <tr><th>Fichier .sniff</th><td>Le texte d'une séquence seule.</td></tr>
+    </tbody></table>
+    <p>Sur un autre ordinateur, rechargez les fichiers audio&nbsp;: avec le même nom, ils reprennent leur place.</p>
+    <p>Pour reprendre seulement les appareils d'un autre projet&nbsp;: Setup, «&nbsp;Charger depuis un projet&nbsp;», ou «&nbsp;Périphériques seuls&nbsp;» dans la fenêtre En ligne. Ils s'ajoutent à votre liste&nbsp;; ceux qui y sont déjà ne changent pas.</p>
+
+    <h3>Si ça ne marche pas</h3>
+    <ul>
+      <li>L'appareil ne réagit pas&nbsp;: son hostname doit être le même que dans la table des devices du Sniffer. Cliquez sur Scan dans le Sniffer.</li>
+      <li>Une séquence s'arrête trop tôt&nbsp;: cherchez une ligne <code>localhost /memory/recall</code> au milieu.</li>
+      <li>Le son et la lumière sont décalés&nbsp;: réglez le retard du son dans Setup.</li>
+    </ul>
+    <p class="note">hardwareOSC · <a href="https://www.hardwareosc.com">hardwareosc.com</a> · <a href="mailto:contact@hardwareosc.com">contact@hardwareosc.com</a></p>
+  </article>
+</main>

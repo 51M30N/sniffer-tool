@@ -29,7 +29,7 @@ function normaliser(p) {
   b.devices = (p.devices || []).map(d => ({ host: txt(d.host), type: TYPES[d.type] && d.type !== "LOCAL" ? d.type : "AUTRE", mems: txt(d.mems), lat: n(d.lat) }));
   b.sequences = p.sequences.map(s => ({ id: txt(s.id) || uid(), nom: txt(s.nom), lignes: (s.lignes || []).map(l => ({ d: n(l.d), dev: txt(l.dev), adr: txt(l.adr), args: txt(l.args), note: txt(l.note) })) }));
   if (!b.sequences.length) b.sequences = projetVide().sequences;
-  b.audios = (p.audios || []).map(a => ({ id: txt(a.id) || uid(), nom: txt(a.nom), taille: n(a.taille), cible: txt(a.cible), cmd: a.cmd === "/playFOLDER" ? a.cmd : "/playFILE", num: n(a.num) || 1 }));
+  b.audios = (p.audios || []).map(a => ({ id: txt(a.id) || uid(), nom: txt(a.nom), taille: n(a.taille), cible: txt(a.cible), cmd: "/playFILE", num: n(a.num) || 1 }));
   const f = p.filtre || {}; b.filtre = { txt: txt(f.txt), cats: { ...(f.cats || {}) }, cmds: { ...(f.cmds || {}) } };
   return b;
 }
@@ -39,7 +39,7 @@ let dbp; function db() { return dbp ||= new Promise((ok, ko) => { const r = inde
   r.onupgradeneeded = () => { r.result.createObjectStore("kv"); r.result.createObjectStore("audio"); }; r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); }); }
 async function dbOp(st, mode, f) { const d = await db(); return new Promise((ok, ko) => { const t = d.transaction(st, mode), r = f(t.objectStore(st)); t.oncomplete = () => ok(r && r.result); t.onerror = t.onabort = () => ko(t.error); }); }
 let ts, alerteSauve = false; function sauver() { clearTimeout(ts); ts = setTimeout(ecrire, 400); }
-function ecrire() { clearTimeout(ts); return dbOp("kv", "readwrite", o => o.put({ P: JSON.parse(JSON.stringify(P)), S, ligneEnLigne }, "projet")).catch(() => { if (!alerteSauve) { alerteSauve = true; toast("Sauvegarde automatique impossible dans ce navigateur : enregistrez un fichier."); } }); }
+function ecrire() { clearTimeout(ts); return dbOp("kv", "readwrite", o => o.put({ P: JSON.parse(JSON.stringify(P)), S, ligneEnLigne }, "projet")).catch(() => { if (!alerteSauve) { alerteSauve = true; toast("Sauvegarde automatique impossible dans ce navigateur : enregistrez votre projet."); } }); }
 addEventListener("pagehide", ecrire);
 const hist = []; function memo(cle) { const t = Date.now(), h = hist[hist.length - 1];
   if (cle && h && h.cle === cle && t - h.t < 1500) { h.t = t; return; }
@@ -290,13 +290,16 @@ async function chargerAudios(fs, remplace) { for (const f of fs) { const attendu
     try { await dbOp("audio", "readwrite", o => o.put(f.slice(0, f.size, f.type), a.id)); } catch { toast("Audio chargé, mais pas gardé dans le navigateur (place insuffisante)"); }
     rendreAudios(); sauver(); $("toast").hidden = true; toutVoir(); } reJoue(); }
 $("audAjout").onclick = () => $("fAudio").click(); $("fAudio").onchange = e => { chargerAudios([...e.target.files]); e.target.value = ""; };
-function rendreAudios() { const ms = P.devices.filter(d => TYPES[d.type].mp3);
+const audOuverts = new Set(); /* fichiers dépliés */
+function rendreAudios() { $("nbAud").textContent = P.audios.length || ""; const ms = P.devices.filter(d => TYPES[d.type].mp3);
   $("auds").replaceChildren(...(P.audios.length ? P.audios.map((a, i) => { const t = tampons.get(a.id), m = k => v => { memo(); a[k] = v; rendreAudios(); dessiner(); sauver(); reJoue(); };
-    return el("div", { cls: "aud" }, el("div", { cls: "row", style: "flex-wrap:nowrap;justify-content:space-between" }, el("span", { cls: "nf" }, a.nom), el("button", { cls: "ic", "aria-label": "Retirer " + a.nom, onclick: () => { memo(); P.audios.splice(i, 1); rendreAudios(); apres(); } }, "×")),
-      t ? el("div", { cls: "aide" }, fmt(t.buf.duration * 1000)) : el("div", { cls: "msg warn" }, "Fichier à recharger ", el("button", { cls: "btn g p", onclick: () => { const f = el("input", { type: "file", accept: "audio/*", onchange: () => f.files[0] && chargerAudios([f.files[0]], a) }); f.click(); } }, "Choisir")),
-      el("div", { cls: "row", style: "margin-top:5px" }, el("select", { "aria-label": "Où est ce fichier", style: "flex:1 1 130px", onchange: e => m("cible")(e.target.value) }, ms.map(d => el("option", { value: "d:" + d.host, selected: a.cible === "d:" + d.host }, "Dans " + d.host)), P.sequences.map(s => el("option", { value: "s:" + s.id, selected: a.cible === "s:" + s.id }, "Piste guide de « " + s.nom + " »")), !ms.some(d => a.cible === "d:" + d.host) && !P.sequences.some(s => a.cible === "s:" + s.id) && el("option", { value: a.cible, selected: true }, "À associer")),
-        a.cible[0] === "d" && el("select", { "aria-label": "Commande", onchange: e => m("cmd")(e.target.value) }, ["/playFILE", "/playFOLDER"].map(c => el("option", { value: c, selected: a.cmd === c }, c))), a.cible[0] === "d" && el("input", { "aria-label": "Numéro", value: a.num, inputMode: "numeric", style: "width:58px", onchange: e => m("num")(Math.max(1, Math.round(+e.target.value) || 1)) })),
-      a.cible[0] === "d" && t && el("button", { cls: "btn g p", style: "margin-top:6px", onclick: () => inserer({ ...neuve(), dev: a.cible.slice(2), adr: a.cmd, args: String(a.num) }, Math.round(posActuelle())) }, "Lancer ce son au curseur")); }) : [el("p", { cls: "note" }, "Chargez le même fichier que sur la carte SD de la BOITAMP3 : sa forme d'onde se place sur la ligne qui le lance.")])); }
+    const ou = a.cible[0] === "d" ? a.cible.slice(2) + " n° " + a.num : "guide";
+    return el("details", { cls: "aud", open: audOuverts.has(a.id), ontoggle: e => e.currentTarget.open ? audOuverts.add(a.id) : audOuverts.delete(a.id) },
+      el("summary", {}, el("span", { cls: "nf" }, a.nom), el("span", { cls: "aide" }, t ? fmt(t.buf.duration * 1000).replace(/\.\d+$/, "") : "à recharger", " · ", ou)),
+      !t && el("div", { cls: "msg warn" }, "Fichier à recharger ", el("button", { cls: "btn g p", onclick: () => { const f = el("input", { type: "file", accept: "audio/*", onchange: () => f.files[0] && chargerAudios([f.files[0]], a) }); f.click(); } }, "Choisir")),
+      el("label", { cls: "audl" }, "Où est ce son", el("select", { onchange: e => m("cible")(e.target.value) }, ms.map(d => el("option", { value: "d:" + d.host, selected: a.cible === "d:" + d.host }, "Dans " + d.host)), P.sequences.map(s => el("option", { value: "s:" + s.id, selected: a.cible === "s:" + s.id }, "Piste guide de « " + s.nom + " »")), !ms.some(d => a.cible === "d:" + d.host) && !P.sequences.some(s => a.cible === "s:" + s.id) && el("option", { value: a.cible, selected: true }, "À associer"))),
+      a.cible[0] === "d" && el("label", { cls: "audl" }, "N° du fichier sur la carte", el("input", { value: a.num, inputMode: "numeric", onchange: e => m("num")(Math.max(1, Math.round(+e.target.value) || 1)) })),
+      el("div", { cls: "row", style: "margin-top:8px" }, a.cible[0] === "d" && t && el("button", { cls: "btn g p", onclick: () => inserer({ ...neuve(), dev: a.cible.slice(2), adr: a.cmd, args: String(a.num) }, Math.round(posActuelle())) }, "Lancer ce son au curseur"), el("button", { cls: "btn d p", onclick: () => { memo(); P.audios.splice(i, 1); rendreAudios(); apres(); } }, "Retirer"))); }) : [el("p", { cls: "note" }, "Chargez le même fichier que sur la carte SD de la BOITAMP3 : sa forme d'onde se place sur la ligne qui le lance.")])); }
 /* Sons entendus pendant la séquence, d'après les messages envoyés aux lecteurs */
 function segments() { const ls = L(), t = absolus(ls), out = [], st = {};
   for (const a of P.audios) if (a.cible === "s:" + seq().id && tampons.has(a.id)) out.push({ a, t: 0, off: 0, dur: tampons.get(a.id).buf.duration * 1000, vols: [[0, 1]] });
@@ -372,8 +375,7 @@ const pasVide = () => P.devices.length || P.audios.length || P.sequences.some(s 
 function remplacer(f, quoi) { if (!pasVide()) return f(); dialogue(quoi, [el("p", {}, "Le projet affiché sera remplacé. Enregistrez-le d'abord si vous voulez le garder.")], "Continuer", f); }
 function poserProjet(p) { if (joue) lecture(); P = p; S = 0; sel.clear(); pos = 0; hist.length = 0; $("bUndo").disabled = true; tampons.clear(); tout(); toutVoir(); ecrire(); }
 $("bNouveau").onclick = () => remplacer(() => { ligneEnLigne = null; bandeau(); poserProjet(projetVide()); }, "Nouveau projet");
-$("bFichier").onclick = () => telecharger(new Blob([JSON.stringify(P, null, 1)], { type: "application/json" }), nomFichier(P.nom || "projet-sniffer") + ".json");
-$("bOuvrir").onclick = () => $("fOuvrir").click(); $("fOuvrir").onchange = e => { ouvrir([...e.target.files]); e.target.value = ""; };
+$("fOuvrir").onchange = e => { ouvrir([...e.target.files]); e.target.value = ""; };
 async function retrouverAudios() { for (const a of P.audios) if (!tampons.has(a.id)) { try { const b = await dbOp("audio", "readonly", o => o.get(a.id)); if (b) await decoder(a, b); } catch {} } rendreAudios(); toutVoir(); }
 async function ouvrir(fs) { const au = []; for (const f of fs) { if (/\.json$/i.test(f.name)) { let p; try { p = normaliser(JSON.parse(await f.text())); } catch (e) { toast(e instanceof SyntaxError ? "Fichier projet illisible" : e.message); continue; } remplacer(() => { ligneEnLigne = null; bandeau(); poserProjet(p); retrouverAudios(); }, "Ouvrir " + f.name); }
     else if (/\.(sniff|txt)$/i.test(f.name)) { const ls = lire(await f.text()), nom = f.name.replace(/\.(sniff|txt)$/i, ""); memo(); if (P.sequences.length === 1 && !L().length) Object.assign(seq(), { nom, lignes: ls }); else { P.sequences.push({ id: uid(), nom, lignes: ls }); S = P.sequences.length - 1; } changerSeq(S); detecter(ls); sauver(); }

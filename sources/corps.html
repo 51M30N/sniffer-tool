@@ -3,20 +3,19 @@
   <nav class="onglets" aria-label="Pages"><a href="#sequence" id="nSeq">Séquence</a><a href="#setup" id="nSet">Setup</a><a href="#notice" id="nNot">Notice</a><a href="#admin" id="nAdm" hidden>Admin</a><a href="#connexion" id="nCpt">Se connecter</a></nav>
   <input id="nomProjet" class="nom" aria-label="Nom du projet" placeholder="Nom du projet">
   <div class="row outils">
-    <button class="btn g" id="bNouveau">Nouveau</button>
-    <button class="btn g" id="bOuvrir">Ouvrir un fichier</button>
-    <button class="btn g" id="bFichier">Enregistrer un fichier</button>
-    <button class="btn g" id="bLigne">En ligne</button>
+    <button class="btn g" id="bNouveau">Nouveau projet</button>
+    <button class="btn g" id="bOuvrir">Ouvrir</button>
+    <button class="btn g" id="bEnreg">Enregistrer</button>
     <button class="btn g" id="bUndo" title="Ctrl+Z">Annuler</button>
   </div>
-  <input type="file" id="fOuvrir" multiple hidden accept=".sniff,.txt,.json,audio/*">
+  <input type="file" id="fOuvrir" multiple hidden accept=".sniff,.txt,.json">
 </header>
 <main id="pAcc" class="accueil" hidden>
   <section class="card">
     <h2>Écrire les séquences du Sniffer</h2>
     <p>Lumière, son, pixels, moteurs : composez la suite de messages OSC envoyés à vos appareils hardwareOSC, calez-la sur un son, puis collez-la dans le Sniffer.</p>
     <div class="row" id="aEntrer"></div>
-    <dl><dt>Accès direct</dt><dd>Sans inscription. Votre projet reste dans ce navigateur et s'enregistre en fichier.</dd>
+    <dl><dt>Accès direct</dt><dd>Sans inscription. Votre projet reste dans ce navigateur et s'enregistre sur votre ordinateur.</dd>
     <dt>Avec un compte</dt><dd>En plus, vos projets sont enregistrés en ligne et vous les retrouvez sur tous vos ordinateurs.</dd></dl>
     <p class="note"><a href="#notice">Lire la notice</a></p>
   </section>
@@ -55,10 +54,10 @@
   </div>
   <div class="col c3">
     <section class="card"><h2>À coller dans le Sniffer</h2><div id="parts"></div></section>
-    <section class="card"><h2>Audio</h2>
+    <section class="card"><h2>Audio <small id="nbAud"></small></h2>
       <button class="btn g" id="audAjout">Charger un fichier audio</button>
       <input type="file" id="fAudio" accept="audio/*" multiple hidden>
-      <div id="auds" style="margin-top:10px"></div></section>
+      <div id="auds"></div></section>
     <section class="card"><h2>Texte de la séquence <small id="nbL"></small></h2>
       <textarea id="txt" spellcheck="false" aria-label="Texte de la séquence" placeholder="100 BOITADMX /memory/recall cue1&#10;0 BOITAMP3 /playFILE 1"></textarea>
       <p class="note">Modifiable : coller ici une séquence existante remplit le tableau.</p></section>
